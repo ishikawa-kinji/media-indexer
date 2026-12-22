@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/url"
 
-	"anime-indexer/internal/anilist"
-	"anime-indexer/internal/model"
+	"media-indexer/internal/anilist"
+	"media-indexer/internal/model"
 )
 
 // AniListProvider adapts the AniList GraphQL client to the generic MetadataProvider interface.

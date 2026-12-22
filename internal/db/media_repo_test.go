@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 func openTestRepos(t *testing.T) (*MediaRepository, *LibraryRepository, *sql.DB) {

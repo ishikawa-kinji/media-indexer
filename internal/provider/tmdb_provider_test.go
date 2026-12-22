@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"anime-indexer/internal/model"
-	"anime-indexer/internal/tmdb"
+	"media-indexer/internal/model"
+	"media-indexer/internal/tmdb"
 )
 
 func TestTMDBProviderSearchAndFetch(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/url"
 
-	"anime-indexer/internal/model"
-	"anime-indexer/internal/tmdb"
+	"media-indexer/internal/model"
+	"media-indexer/internal/tmdb"
 )
 
 // TMDBProvider adapts the TMDB HTTP client to MetadataProvider for movies and TV series.

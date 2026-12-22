@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 func TestUserRepositoryAndPerUserIsolation(t *testing.T) {

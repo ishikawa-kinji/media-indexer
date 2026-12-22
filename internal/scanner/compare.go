@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 func pathsEqual(a, b string) bool {

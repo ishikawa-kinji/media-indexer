@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 const (

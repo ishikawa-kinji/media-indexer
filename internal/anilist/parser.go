@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 var (

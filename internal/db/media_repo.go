@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 const selectMediaColumns = `

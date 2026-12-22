@@ -13,13 +13,13 @@ import (
 	"syscall"
 	"time"
 
-	"anime-indexer/internal/anilist"
-	"anime-indexer/internal/config"
-	"anime-indexer/internal/db"
-	"anime-indexer/internal/provider"
-	"anime-indexer/internal/scanner"
-	"anime-indexer/internal/tmdb"
-	"anime-indexer/internal/web"
+	"media-indexer/internal/anilist"
+	"media-indexer/internal/config"
+	"media-indexer/internal/db"
+	"media-indexer/internal/provider"
+	"media-indexer/internal/scanner"
+	"media-indexer/internal/tmdb"
+	"media-indexer/internal/web"
 )
 
 func openBrowser(targetURL string) {

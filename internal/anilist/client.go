@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 const (

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 // LibraryRepository encapsulates CRUD operations for configured media libraries in SQLite.

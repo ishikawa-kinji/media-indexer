@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 // GameStateRepository manages per-user, per-client-device installation state for games in SQLite.

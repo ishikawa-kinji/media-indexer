@@ -3,7 +3,7 @@ package anilist
 import (
 	"testing"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 func TestCleanFolderName(t *testing.T) {

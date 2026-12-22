@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"anime-indexer/internal/model"
-	"anime-indexer/internal/provider"
+	"media-indexer/internal/model"
+	"media-indexer/internal/provider"
 )
 
 const maxFileScanDepth = 3

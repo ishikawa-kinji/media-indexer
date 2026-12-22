@@ -23,9 +23,9 @@ const (
 
 func defaultBinaryName() string {
 	if runtime.GOOS == "windows" {
-		return "anime-indexer.exe"
+		return "media-indexer.exe"
 	}
-	return "anime-indexer"
+	return "media-indexer"
 }
 
 func main() {
@@ -62,7 +62,7 @@ func main() {
 
 func printUsage() {
 	bin := defaultBinaryName()
-	fmt.Printf(`Anime Indexer Build-Skript (Go)
+	fmt.Printf(`Media Indexer Build-Skript (Go)
 
 Verwendung:
   go run build.go <befehl> [optionen]
@@ -164,7 +164,7 @@ func runClean(args []string) error {
 	}
 
 	// Build-Artefakte entfernen
-	for _, bin := range []string{"anime-indexer.exe", "anime-indexer"} {
+	for _, bin := range []string{"media-indexer.exe", "media-indexer"} {
 		if removeIfExists(bin) {
 			fmt.Printf("Entfernt: %s\n", bin)
 		}

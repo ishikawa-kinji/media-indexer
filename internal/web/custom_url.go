@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"anime-indexer/internal/config"
-	"anime-indexer/internal/model"
+	"media-indexer/internal/config"
+	"media-indexer/internal/model"
 )
 
 // RenderedAction represents a resolved custom URL action safe for rendering in href attributes.

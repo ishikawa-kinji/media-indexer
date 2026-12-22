@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 func TestGameStateRepositoryPerDeviceAndCascade(t *testing.T) {

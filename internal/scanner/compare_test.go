@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 func TestCompareAllStatuses(t *testing.T) {

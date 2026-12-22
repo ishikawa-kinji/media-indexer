@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 // UserRepository encapsulates all SQLite operations for user profiles and user-specific media state.

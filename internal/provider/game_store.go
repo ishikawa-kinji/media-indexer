@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 // StoreGameEntry represents a game entry discovered via an external online game store API

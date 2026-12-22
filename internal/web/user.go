@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"anime-indexer/internal/db"
-	"anime-indexer/internal/model"
+	"media-indexer/internal/db"
+	"media-indexer/internal/model"
 )
 
 const (

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"anime-indexer/internal/config"
-	"anime-indexer/internal/model"
+	"media-indexer/internal/config"
+	"media-indexer/internal/model"
 )
 
 func TestValidateCustomURL(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 const maxLocalCoverBytes = 25 << 20 // 25 MiB cap for local cover blobs

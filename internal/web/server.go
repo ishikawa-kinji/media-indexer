@@ -11,11 +11,11 @@ import (
 	"strings"
 	"sync"
 
-	"anime-indexer/internal/config"
-	"anime-indexer/internal/db"
-	"anime-indexer/internal/model"
-	"anime-indexer/internal/provider"
-	"anime-indexer/internal/scanner"
+	"media-indexer/internal/config"
+	"media-indexer/internal/db"
+	"media-indexer/internal/model"
+	"media-indexer/internal/provider"
+	"media-indexer/internal/scanner"
 )
 
 //go:embed templates/*.html static/*

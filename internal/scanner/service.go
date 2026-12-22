@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"anime-indexer/internal/config"
-	"anime-indexer/internal/model"
-	"anime-indexer/internal/provider"
-	"anime-indexer/internal/thumbgen"
+	"media-indexer/internal/config"
+	"media-indexer/internal/model"
+	"media-indexer/internal/provider"
+	"media-indexer/internal/thumbgen"
 )
 
 const (

@@ -1,4 +1,4 @@
-module anime-indexer
+module media-indexer
 
 go 1.27.3
 

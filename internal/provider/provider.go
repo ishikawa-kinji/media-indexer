@@ -3,7 +3,7 @@ package provider
 import (
 	"context"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 // MetadataProvider abstracts online or local metadata sources (AniList, TMDB, Steam, local_gallery, ...).

@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 const maxLocalGameWalkDepth = 3

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 type stubStoreProvider struct{}

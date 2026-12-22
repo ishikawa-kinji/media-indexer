@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"anime-indexer/internal/model"
+	"media-indexer/internal/model"
 )
 
 // Registry holds all registered MetadataProvider implementations keyed by ID.
