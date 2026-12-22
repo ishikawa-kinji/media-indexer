@@ -1,0 +1,47 @@
+{{define "content"}}
+<div class="card-box" style="max-width: 760px; margin: 0 auto;">
+  <h2 style="margin-top:0;">Globale Konfiguration</h2>
+  <p style="color:var(--muted);">
+    Lege die SQLite-Datenbankdatei und optional die öffentliche Basis-URL des Servers fest.
+    Gespeichert wird in <code>{{.ConfigPath}}</code>. Bibliotheken selbst werden unter
+    <a href="/libraries" style="color:var(--primary);">Bibliotheken</a> verwaltet; optionale API-Keys oder Pfad-Überschreibungen pro Bibliothek
+    können in <code>{{.ConfigPath}}</code> unter <code>libraries.&lt;Name&gt;</code> ergänzt werden.
+  </p>
+
+  {{if .ConfigError}}
+  <div class="alert alert-err">{{.ConfigError}}</div>
+  {{end}}
+
+  <form method="POST" action="/config">
+    <div class="form-group">
+      <label for="db_path">SQLite-Datenbankdatei (<code>db_path</code>)</label>
+      <input type="text" id="db_path" name="db_path" value="{{.FormConfig.DBPath}}" placeholder="z.B. media_library.db" required>
+    </div>
+
+    <div class="form-group">
+      <label for="public_base_url">Öffentliche Server-URL für Playlists (<code>public_base_url</code>, optional)</label>
+      <input type="text" id="public_base_url" name="public_base_url" value="{{.FormConfig.PublicBaseURL}}" placeholder="z.B. http://nas01:8765 (leer = aktueller Browser-Host)">
+    </div>
+
+    <div class="form-group">
+      <label for="ffmpeg_path">FFmpeg-Pfad (<code>ffmpeg_path</code>, optional)</label>
+      <input type="text" id="ffmpeg_path" name="ffmpeg_path" value="{{.FormConfig.FFmpegPath}}" placeholder="leer = automatisch ffmpeg im Programmverzeichnis oder PATH nutzen">
+      <div style="font-size:0.8rem; margin-top:0.35rem; color:var(--muted);">
+        {{if .FFmpegDetectedPath}}
+          <span style="color:var(--success-text);">Erkannt:</span> <code>{{.FFmpegDetectedPath}}</code>
+        {{else}}
+          Nicht gefunden (optional — lege <code>ffmpeg.exe</code> im Programmverzeichnis ab oder gib den Pfad an, um fehlende Video-Cover &amp; Thumbnails automatisch zu erzeugen).
+        {{end}}
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center; margin-top:1rem;">
+      <button type="submit" class="btn btn-primary">Konfiguration speichern</button>
+      {{if .IsConfigured}}
+      <a href="/libraries" class="btn btn-link">Bibliotheken verwalten</a>
+      <a href="/" class="btn btn-link">Zur Bibliothek</a>
+      {{end}}
+    </div>
+  </form>
+</div>
+{{end}}

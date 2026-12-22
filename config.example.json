@@ -1,0 +1,62 @@
+{
+  "db_path": "media_library.db",
+  "listen_addr": "127.0.0.1:8765",
+  "public_base_url": "",
+  "ffmpeg_path": "",
+  "libraries": {
+    "Animes": {
+      "client_root_path": "\\\\nas01\\Archiv\\Animes",
+      "client_path_separator": "\\",
+      "custom_actions": [
+        {
+          "label": "Ordner öffnen",
+          "scope": "item",
+          "template": "trp://open_folder?path={{folder_path_url}}"
+        },
+        {
+          "label": "Playlist starten",
+          "scope": "item",
+          "template": "trp://play_playlist?url={{playlist_url_url}}&title={{title_url}}"
+        },
+        {
+          "label": "Abspielen",
+          "scope": "file",
+          "template": "trp://play_file?path={{file_path_url}}&ep={{sort_index}}"
+        }
+      ]
+    },
+    "Filme": {
+      "api_key": "YOUR_TMDB_API_KEY_OR_BEARER_TOKEN",
+      "client_root_path": "\\\\nas01\\Archiv\\Filme",
+      "client_path_separator": "\\",
+      "custom_actions": [
+        {
+          "label": "Film abspielen",
+          "scope": "file",
+          "template": "trp://play_file?path={{file_path_url}}"
+        }
+      ]
+    },
+    "Spiele": {
+      "client_root_path": "\\\\nas01\\Archiv\\Spiele",
+      "client_path_separator": "\\",
+      "custom_actions": [
+        {
+          "label": "NAS-Ordner öffnen",
+          "scope": "item",
+          "template": "trp://open_folder?path={{folder_path_url}}"
+        },
+        {
+          "label": "Spiel installieren",
+          "scope": "game_install",
+          "template": "trp://install_game?src={{folder_path_url}}&id={{item_id}}&user={{user_id}}&device={{device_id_url}}&cb={{callback_url_url}}"
+        },
+        {
+          "label": "Spiel starten",
+          "scope": "game_launch",
+          "template": "trp://launch_game?exe={{launch_path_url}}&dir={{install_path_url}}&title={{title_url}}"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,271 @@
+{{define "content"}}
+{{if ne .Scan.Phase "idle"}}
+<div class="alert alert-info">
+  <div>
+    <strong>Aktiver Scan-Status ({{.Scan.Phase}}{{if .Scan.LibraryName}} · {{.Scan.LibraryName}}{{end}}):</strong>
+    {{if eq .Scan.Phase "scanning"}}Scan läuft ({{.Scan.Processed}} / {{.Scan.Total}}){{end}}
+    {{if eq .Scan.Phase "selecting"}}Bitte wähle einen Treffer für „{{.Scan.SelectFolder}}“ aus.{{end}}
+    {{if eq .Scan.Phase "unmatched"}}{{.Scan.UnmatchedCount}} offene Einträge warten auf manuelle Zuordnung.{{end}}
+    {{if eq .Scan.Phase "processing"}}Manuelle Einträge werden verarbeitet...{{end}}
+  </div>
+  <a href="/scan" class="btn btn-primary btn-sm">Zur Scan-Ansicht</a>
+</div>
+{{end}}
+
+{{if gt (len .Libraries) 1}}
+<div class="card-box" style="padding:0.9rem 1.2rem;">
+  <div class="library-tabs">
+    {{range .Libraries}}
+      <a href="/manage?lib={{.ID}}" class="filter-pill {{if eq $.ActiveLibrary.ID .ID}}active{{end}}">
+        {{.Name}} <span style="opacity:0.75; font-size:0.78em;">({{mediaTypeLabel .MediaType}})</span>
+      </a>
+    {{end}}
+  </div>
+</div>
+{{end}}
+
+{{if .Report.RootDirError}}
+<div class="alert alert-warn">
+  <div>
+    <strong>Verzeichnis aktuell nicht lesbar:</strong> <code>{{.Report.RootDir}}</code><br>
+    <span style="font-size:0.84rem;">{{.Report.RootDirError}} – DB-Einträge werden trotzdem angezeigt und nicht als fehlend markiert.</span>
+  </div>
+  <a href="/libraries" class="btn btn-link btn-sm">Bibliothek prüfen</a>
+</div>
+{{end}}
+
+<section class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">In Datenbank</div>
+    <div class="stat-value">{{.Report.TotalDB}}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Synchron</div>
+    <div class="stat-value" style="color:#81c784;">{{.Report.SyncedCount}}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Neu lokal</div>
+    <div class="stat-value" style="color:#81d4fa;">{{.Report.NewLocalCount}}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pfad geändert</div>
+    <div class="stat-value" style="color:#ffcc80;">{{.Report.PathChangedCount}}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Lokal fehlend</div>
+    <div class="stat-value" style="color:#ef9a9a;">{{.Report.MissingLocalCount}}</div>
+  </div>
+</section>
+
+<div class="card-box">
+  <div class="toolbar">
+    <div>
+      <div style="font-weight:700; color:#fff;">{{.ActiveLibrary.Name}} – Bearbeitungsmodus &amp; Ordnervergleich</div>
+      <div style="font-size:0.82rem; color:var(--muted);">
+        Typ: <code>{{mediaTypeLabel .ActiveLibrary.MediaType}}</code> · Provider: <code>{{.ActiveLibrary.Provider}}</code> · Pfad: <code>{{.ActiveLibrary.RootPath}}</code>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <a href="/manage?lib={{.ActiveLibrary.ID}}" class="btn btn-link">Vergleich aktualisieren</a>
+      <form method="POST" action="/scan/start" style="margin:0;">
+        <input type="hidden" name="library_id" value="{{.ActiveLibrary.ID}}">
+        <button type="submit" class="btn btn-primary" {{if ne .Scan.Phase "idle"}}disabled title="Scan bereits aktiv"{{end}}>
+          Scan starten (Neue &amp; Geänderte)
+        </button>
+      </form>
+      {{if gt .MissingMetaCount 0}}
+      <form method="POST" action="/scan/backfill-meta" style="margin:0;">
+        <input type="hidden" name="library_id" value="{{.ActiveLibrary.ID}}">
+        <button type="submit" class="btn btn-link" {{if ne .Scan.Phase "idle"}}disabled title="Scan bereits aktiv"{{end}}>
+          Fehlende Tags nachladen ({{.MissingMetaCount}})
+        </button>
+      </form>
+      {{end}}
+      <form method="POST" action="/scan/files" style="margin:0;">
+        <input type="hidden" name="library_id" value="{{.ActiveLibrary.ID}}">
+        <button type="submit" class="btn btn-link" {{if ne .Scan.Phase "idle"}}disabled title="Scan bereits aktiv"{{end}}>
+          Dateien einlesen
+        </button>
+      </form>
+      {{if and (gt .Report.MissingLocalCount 0) (eq .Report.RootDirError "")}}
+      <form method="POST" action="/manage/prune-missing" style="margin:0;" onsubmit="return confirm('Alle {{.Report.MissingLocalCount}} lokal fehlenden Einträge wirklich aus der Datenbank löschen?');">
+        <input type="hidden" name="library_id" value="{{.ActiveLibrary.ID}}">
+        <input type="hidden" name="return_to" value="/manage?lib={{.ActiveLibrary.ID}}">
+        <button type="submit" class="btn btn-danger">Fehlende aus DB bereinigen ({{.Report.MissingLocalCount}})</button>
+      </form>
+      {{end}}
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-pills" id="statusFilters">
+      <button type="button" class="filter-pill active" data-filter="all">Alle ({{len .Report.Items}})</button>
+      <button type="button" class="filter-pill" data-filter="new_local">Neu lokal ({{.Report.NewLocalCount}})</button>
+      <button type="button" class="filter-pill" data-filter="path_changed">Pfad geändert ({{.Report.PathChangedCount}})</button>
+      <button type="button" class="filter-pill" data-filter="missing_local">Lokal fehlend ({{.Report.MissingLocalCount}})</button>
+      <button type="button" class="filter-pill" data-filter="synced">Synchron ({{.Report.SyncedCount}})</button>
+    </div>
+    <input type="search" id="searchBox" value="{{.InitialQuery}}" class="search-input" placeholder="Nach Ordner oder Titel filtern...">
+  </div>
+
+  {{if eq (len .Report.Items) 0}}
+  <p style="color:var(--muted); margin: 1rem 0 0 0;">Keine Einträge in der Datenbank und keine Unterordner gefunden.</p>
+  {{else}}
+  <div class="table-wrap">
+    <table class="anime-table" id="animeTable">
+      <thead>
+        <tr>
+          <th>Cover</th>
+          <th>Lokaler Ordner / Pfad</th>
+          <th>Titel &amp; Quelle</th>
+          <th>Details</th>
+          <th>Status</th>
+          <th>Aktionen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Report.Items}}
+        <tr data-status="{{.Status}}" data-search="{{.FolderName}} {{if .Item}}{{.Item.DisplayTitle}} {{.Item.Title}} {{.Item.TitleEnglish}} {{.Item.TitleNative}}{{end}}">
+          <td>
+            {{if and .Item .Item.HasCover}}
+              <a href="/media/{{.Item.ID}}">
+                <img src="/covers/{{.Item.ID}}" alt="Cover" class="cover-thumb" loading="lazy">
+              </a>
+            {{else}}
+              <div class="cover-placeholder">Kein Cover</div>
+            {{end}}
+          </td>
+          <td>
+            <div class="folder-name">{{.FolderName}}</div>
+            {{if .LocalPath}}<div class="sub-path">Lokal: {{.LocalPath}}</div>{{end}}
+            {{if and .Item .Item.FolderPath}}
+              {{if ne .LocalPath .Item.FolderPath}}
+              <div class="sub-path">DB: {{.Item.FolderPath}}</div>
+              {{end}}
+            {{end}}
+          </td>
+          <td>
+            {{if .Item}}
+              <div>
+                <a href="/media/{{.Item.ID}}" class="table-title-link">{{.Item.DisplayTitle}}</a>
+              </div>
+              {{if and .Item.Title (ne .Item.Title .Item.DisplayTitle)}}
+                <div style="font-size:0.83rem; color:var(--muted);">{{.Item.Title}}</div>
+              {{end}}
+              {{if .Item.ExternalURL}}
+              <div style="margin-top:0.25rem; font-size:0.8rem;">
+                <a href="{{.Item.ExternalURL}}" target="_blank" style="color:var(--primary); text-decoration:none;">{{.Item.ExternalSource}} #{{.Item.ExternalID}} ↗</a>
+              </div>
+              {{end}}
+            {{else}}
+              <span style="color:var(--subtle);">Noch nicht indexiert</span>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:0.2rem;">Suchbegriff: {{.SearchTerm}}</div>
+            {{end}}
+          </td>
+          <td style="font-size:0.83rem; color:var(--muted); white-space:nowrap;">
+            {{if .Item}}
+              <div>Jahr: {{if .Item.Year}}{{.Item.Year}}{{else}}?{{end}}</div>
+              <div>Einh.: {{if .Item.UnitCount}}{{.Item.UnitCount}}{{else}}?{{end}}</div>
+              <div>Score: {{if gt .Item.Score 0.0}}{{printf "%.1f" .Item.Score}}{{else}}–{{end}}</div>
+            {{else}}
+              –
+            {{end}}
+          </td>
+          <td>
+            {{if eq .Status "synced"}}<span class="badge badge-synced">Synchron</span>{{end}}
+            {{if eq .Status "new_local"}}<span class="badge badge-new_local">Neu lokal</span>{{end}}
+            {{if eq .Status "path_changed"}}<span class="badge badge-path_changed">Pfad geändert</span>{{end}}
+            {{if eq .Status "missing_local"}}<span class="badge badge-missing_local">Lokal fehlend</span>{{end}}
+            {{if eq .Status "unknown"}}<span class="badge badge-unknown">Nicht geprüft</span>{{end}}
+          </td>
+          <td>
+            {{if .Item}}
+            <div class="row-actions">
+              <form method="POST" action="/media/{{.Item.ID}}/refresh" style="margin:0;">
+                <input type="hidden" name="return_to" value="/manage?lib={{$.ActiveLibrary.ID}}">
+                <button type="submit" class="btn btn-link btn-sm" title="Metadaten neu laden">Aktualisieren</button>
+              </form>
+              {{if $.SupportsOnlineSearch}}
+              <details class="inline-edit">
+                <summary class="btn btn-link btn-sm">Korrigieren</summary>
+                <form method="POST" action="/media/{{.Item.ID}}/reassign" class="inline-form">
+                  <input type="hidden" name="return_to" value="/manage?lib={{$.ActiveLibrary.ID}}">
+                  <input type="text" name="external_input" class="input" placeholder="Externe ID oder URL" required style="width:170px;">
+                  <button type="submit" class="btn btn-primary btn-sm">Speichern</button>
+                </form>
+              </details>
+              {{end}}
+              <form method="POST" action="/media/{{.Item.ID}}/delete" style="margin:0;" onsubmit="return confirm('Eintrag „{{.FolderName}}“ wirklich aus der Datenbank entfernen?');">
+                <input type="hidden" name="return_to" value="/manage?lib={{$.ActiveLibrary.ID}}">
+                <button type="submit" class="btn btn-danger btn-sm">Löschen</button>
+              </form>
+            </div>
+            {{else}}
+            <div class="row-actions">
+              {{if $.SupportsOnlineSearch}}
+                {{if .WebSearchURL}}
+                <a href="{{.WebSearchURL}}" target="_blank" class="btn btn-link btn-sm">Online suchen ↗</a>
+                {{end}}
+                <form method="POST" action="/manage/resolve-folder" class="inline-form">
+                  <input type="hidden" name="library_id" value="{{$.ActiveLibrary.ID}}">
+                  <input type="hidden" name="return_to" value="/manage?lib={{$.ActiveLibrary.ID}}">
+                  <input type="hidden" name="folder_name" value="{{.FolderName}}">
+                  <input type="text" name="external_input" class="input" placeholder="ID oder URL" required style="width:150px;">
+                  <button type="submit" class="btn btn-primary btn-sm">Zuordnen</button>
+                </form>
+                <form method="POST" action="/manage/resolve-local" style="margin:0;">
+                  <input type="hidden" name="library_id" value="{{$.ActiveLibrary.ID}}">
+                  <input type="hidden" name="return_to" value="/manage?lib={{$.ActiveLibrary.ID}}">
+                  <input type="hidden" name="folder_name" value="{{.FolderName}}">
+                  <button type="submit" class="btn btn-link btn-sm" title="Ohne Online-Metadaten lokal erfassen">Lokal übernehmen</button>
+                </form>
+              {{else}}
+                <span class="badge badge-unknown">Wird beim Scan lokal eingelesen</span>
+              {{end}}
+            </div>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+</div>
+
+<script>
+(function() {
+  let activeFilter = "all";
+  const pills = document.querySelectorAll("#statusFilters .filter-pill");
+  const searchBox = document.getElementById("searchBox");
+  const rows = document.querySelectorAll("#animeTable tbody tr");
+
+  function applyFilters() {
+    const q = (searchBox ? searchBox.value : "").trim().toLowerCase();
+    rows.forEach(function(row) {
+      const status = row.getAttribute("data-status") || "";
+      const hay = (row.getAttribute("data-search") || "").toLowerCase();
+      const statusMatch = activeFilter === "all" || status === activeFilter;
+      const textMatch = q === "" || hay.includes(q);
+      row.style.display = (statusMatch && textMatch) ? "" : "none";
+    });
+  }
+
+  pills.forEach(function(pill) {
+    pill.addEventListener("click", function() {
+      pills.forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      activeFilter = pill.getAttribute("data-filter") || "all";
+      applyFilters();
+    });
+  });
+
+  if (searchBox) {
+    searchBox.addEventListener("input", applyFilters);
+    if (searchBox.value.trim() !== "") {
+      applyFilters();
+    }
+  }
+})();
+</script>
+{{end}}

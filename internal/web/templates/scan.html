@@ -1,0 +1,174 @@
+{{define "content"}}
+{{if .Scan.LastError}}
+<div class="alert alert-err">{{.Scan.LastError}}</div>
+{{end}}
+
+{{if eq .Scan.Phase "idle"}}
+<div class="card-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <h2 style="margin:0 0 0.35rem 0;">Kein Scan aktiv</h2>
+    <p style="margin:0; color:var(--muted);">Du kannst im Verwaltungsbereich jederzeit einen Scan für jede Bibliothek starten.</p>
+  </div>
+  <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+    <a href="/" class="btn btn-link">Zur Bibliothek</a>
+    <a href="/manage" class="btn btn-primary">Zum Bearbeitungsmodus</a>
+  </div>
+</div>
+{{end}}
+
+{{if eq .Scan.Phase "scanning"}}
+<div class="card-box">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h2 style="margin:0 0 0.3rem 0;">Scan läuft{{if .Scan.LibraryName}} ({{.Scan.LibraryName}}){{end}}...</h2>
+      <div style="color:var(--muted);">Aktueller Ordner: <strong style="color:#fff;">{{if .Scan.CurrentItem}}{{.Scan.CurrentItem}}{{else}}Initialisiere...{{end}}</strong></div>
+    </div>
+    <form method="POST" action="/scan/cancel" style="margin:0;">
+      <button type="submit" class="btn btn-danger">Scan abbrechen</button>
+    </form>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="pbar" style="width: 0%;"></div>
+  </div>
+  <div style="font-size:0.86rem; color:var(--muted);">
+    Fortschritt: <strong>{{.Scan.Processed}} / {{.Scan.Total}}</strong> ·
+    Neu: <strong>{{.Scan.AddedCount}}</strong> ·
+    Aktualisiert: <strong>{{.Scan.UpdatedCount}}</strong> ·
+    Übersprungen: <strong>{{.Scan.SkippedCount}}</strong>
+  </div>
+</div>
+{{end}}
+
+{{if eq .Scan.Phase "selecting"}}
+<div class="card-box" style="border-left: 4px solid var(--primary); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <h2 style="margin:0 0 0.3rem 0; font-size:1.2rem;">Mehrere Treffer für: {{.Scan.SelectFolder}}</h2>
+    <p style="margin:0; color:var(--muted);">Suchbegriff: <strong>{{.Scan.SelectSearchTerm}}</strong> – Bitte wähle den passenden Eintrag:</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <form method="POST" action="/scan/select" style="margin:0;">
+      <input type="hidden" name="id" value="">
+      <button type="submit" class="btn btn-skip">Auf Abschlussliste verschieben</button>
+    </form>
+    <form method="POST" action="/scan/cancel" style="margin:0;">
+      <button type="submit" class="btn btn-danger">Scan abbrechen</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid" style="margin-bottom:1.25rem;">
+  {{range .Scan.Candidates}}
+  <div class="media-card">
+    {{if .CoverURL}}
+      <img src="{{.CoverURL}}" alt="Cover">
+    {{end}}
+    <div class="media-body">
+      <div class="title">{{.Title}}</div>
+      {{if .TitleAlt}}<div class="subtitle">{{.TitleAlt}}</div>{{end}}
+      <div class="meta">
+        ID: {{.ExternalID}}{{if .Format}} · {{.Format}}{{end}} · {{if .Year}}{{.Year}}{{else}}Jahr ?{{end}} · {{if .UnitCount}}{{.UnitCount}} Einh.{{else}}? Einh.{{end}}
+      </div>
+      <div class="actions">
+        {{if .ExternalURL}}
+        <a href="{{.ExternalURL}}" target="_blank" class="btn btn-link">Quelle prüfen ↗</a>
+        {{end}}
+        <form method="POST" action="/scan/select" style="margin:0;">
+          <input type="hidden" name="id" value="{{.ExternalID}}">
+          <button type="submit" class="btn btn-primary" style="width:100%;">Diesen übernehmen</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+{{if or (eq .Scan.Phase "unmatched") (eq .Scan.Phase "processing")}}
+<form method="POST" action="/scan/resolve-batch" id="batchResolveForm">
+  <div class="card-box" style="border-left: 4px solid var(--warn); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h2 style="margin:0 0 0.35rem 0; font-size:1.2rem;">Offene Einträge manuell nachbearbeiten ({{len .Scan.Unmatched}})</h2>
+      <p style="margin:0; color:var(--muted); font-size:0.9rem;">
+        Suche die offenen Titel beim Provider, trage die IDs oder Links ein und starte anschließend die Verarbeitung für alle eingetragenen Felder.
+      </p>
+    </div>
+    <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+      <button type="submit" class="btn btn-primary">Eingetragene verarbeiten</button>
+      <button type="submit" form="finishForm" class="btn btn-success">Abschließen &amp; zur Bibliothek</button>
+    </div>
+  </div>
+
+  {{range $idx, $u := .Scan.Unmatched}}
+  <div class="unmatched-item {{if $u.Resolved}}resolved{{end}}">
+    <div style="flex: 1 1 320px;">
+      <div style="font-weight:700; font-size:1.05rem; color:#fff; margin-bottom:0.2rem;">{{$u.FolderName}}</div>
+      <div style="font-size:0.84rem; color:var(--muted);">Suchbegriff: {{$u.SearchTerm}}</div>
+      {{if $u.StatusMsg}}
+      <div class="{{if $u.IsError}}msg-err{{else}}msg-ok{{end}}">{{$u.StatusMsg}}</div>
+      {{end}}
+    </div>
+    <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+      {{if $u.WebSearch}}
+      <a href="{{$u.WebSearch}}" target="_blank" class="btn btn-link">Online suchen ↗</a>
+      {{end}}
+      {{if not $u.Resolved}}
+        <input type="hidden" name="folder_name" value="{{$u.FolderName}}">
+        <input type="text" name="external_input" value="{{$u.ManualInput}}" class="input" placeholder="Externe ID oder URL" style="width:230px;">
+        <button type="submit" form="resolveLocalForm-{{$idx}}" class="btn btn-link btn-sm" title="Ohne Online-Metadaten lokal erfassen">Lokal übernehmen</button>
+      {{else}}
+        <span class="badge badge-synced">Erledigt</span>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+</form>
+
+{{range $idx, $u := .Scan.Unmatched}}
+  {{if not $u.Resolved}}
+  <form method="POST" action="/scan/resolve-local" id="resolveLocalForm-{{$idx}}" style="display:none;">
+    <input type="hidden" name="folder_name" value="{{$u.FolderName}}">
+  </form>
+  {{end}}
+{{end}}
+<form method="POST" action="/scan/finish" id="finishForm" style="display:none;"></form>
+{{end}}
+
+<div class="card-box">
+  <div style="font-size:0.86rem; font-weight:600; color:var(--muted); margin-bottom:0.5rem;">Aktivitätsprotokoll</div>
+  <div class="log-box" id="logbox">{{if .Scan.Logs}}{{range .Scan.Logs}}{{.}}<br>{{end}}{{else}}Noch keine Aktivitäten in dieser Sitzung.{{end}}</div>
+</div>
+
+<script>
+(function() {
+  const currentPhase = "{{.Scan.Phase}}";
+  const processed = Number("{{.Scan.Processed}}");
+  const total = Number("{{.Scan.Total}}");
+
+  const pbar = document.getElementById("pbar");
+  if (pbar && total > 0) {
+    pbar.style.width = Math.min(100, Math.round((processed / total) * 100)) + "%";
+  }
+
+  const logbox = document.getElementById("logbox");
+  if (logbox) {
+    logbox.scrollTop = logbox.scrollHeight;
+  }
+
+  async function checkStatus() {
+    try {
+      const res = await fetch("/api/status?t=" + Date.now(), { cache: "no-store" });
+      const data = await res.json();
+      if (data.phase !== currentPhase || data.processed !== processed) {
+        window.location.replace("/scan?t=" + Date.now());
+      }
+    } catch (e) {}
+  }
+
+  if (currentPhase === "scanning" || currentPhase === "processing") {
+    setTimeout(checkStatus, 250);
+    setInterval(checkStatus, 700);
+  }
+})();
+</script>
+{{end}}

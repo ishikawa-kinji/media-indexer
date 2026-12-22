@@ -1,0 +1,260 @@
+{{define "content"}}
+<div class="card-box">
+  <h2 style="margin-top:0;">Bibliotheken verwalten</h2>
+  <p style="color:var(--muted);">
+    Jede Bibliothek hat einen Medientyp, einen Metadaten-Provider, eigene Server-/Client-Pfade sowie eigene Custom-URL-Aktionen (<code>trp://...</code>).
+    Optionale API-Keys oder Überschreibungen können zusätzlich in <code>config.json</code> unter <code>libraries.&lt;Name&gt;</code> hinterlegt werden.
+  </p>
+
+  {{if .LibError}}
+  <div class="alert alert-err">{{.LibError}}</div>
+  {{end}}
+
+  {{if gt (len .Libraries) 0}}
+  <div class="libraries-list">
+    {{range .Libraries}}
+    <details class="library-manage-card">
+      <summary class="library-summary">
+        <div>
+          <strong style="color:#fff; font-size:1.02rem;">{{.Name}}</strong>
+          <span class="badge badge-new_local" style="margin-left:0.4rem;">{{mediaTypeLabel .MediaType}}</span>
+          <span class="badge badge-unknown" style="margin-left:0.3rem;">{{.Provider}}</span>
+          {{$keyState := index $.LibraryAPIKeyStatus .ID}}
+          {{if eq $keyState "ok"}}
+            <span class="badge badge-synced" style="margin-left:0.3rem;">API-Key aktiv</span>
+          {{else if eq $keyState "missing"}}
+            <span class="badge badge-missing_local" style="margin-left:0.3rem;" title="In config.json unter libraries.{{.Name}}.api_key hinterlegen">API-Key fehlt</span>
+          {{end}}
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:0.2rem;"><code>{{.RootPath}}</code></div>
+        </div>
+        <div style="display:flex; gap:0.45rem; align-items:center;">
+          <a href="/manage?lib={{.ID}}" class="btn btn-link btn-sm">Öffnen</a>
+        </div>
+      </summary>
+
+      <div class="library-edit-body">
+        <form method="POST" action="/libraries/{{.ID}}/update">
+          <div class="config-grid">
+            <div class="form-group">
+              <label>Name</label>
+              <input type="text" name="name" value="{{.Name}}" required>
+            </div>
+            <div class="form-group">
+              <label>Medientyp</label>
+              <select name="media_type" class="input" style="width:100%;">
+                {{$curType := .MediaType}}
+                {{range $.MediaTypes}}
+                  <option value="{{.Value}}" {{if eq .Value $curType}}selected{{end}}>{{.Label}}</option>
+                {{end}}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Provider</label>
+              <select name="provider" class="input" style="width:100%;">
+                {{$curProv := .Provider}}
+                {{range $.Providers}}
+                  <option value="{{.ID}}" {{if eq .ID $curProv}}selected{{end}}>{{.DisplayName}} ({{.ID}})</option>
+                {{end}}
+              </select>
+            </div>
+          </div>
+
+          <div class="config-grid">
+            <div class="form-group">
+              <label>Server-Verzeichnis (<code>root_path</code>)</label>
+              <input type="text" name="root_path" value="{{.RootPath}}" required>
+            </div>
+            <div class="form-group">
+              <label>Client-Verzeichnis (optional)</label>
+              <input type="text" name="client_root_path" value="{{.ClientRootPath}}" placeholder="z.B. \\nas01\Archiv\Animes">
+            </div>
+            <div class="form-group">
+              <label>Client-Pfadtrenner</label>
+              <select name="client_path_separator" class="input" style="width:100%;">
+                <option value="" {{if eq .ClientPathSeparator ""}}selected{{end}}>Automatisch</option>
+                <option value="\" {{if eq .ClientPathSeparator "\\"}}selected{{end}}>Windows (\)</option>
+                <option value="/" {{if eq .ClientPathSeparator "/"}}selected{{end}}>POSIX (/)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="custom-actions-box">
+            <label style="display:block; font-weight:600; color:#cfd6df; margin-bottom:0.4rem;">Custom-URL-Aktionen</label>
+            <div class="custom-actions-list">
+              {{range .CustomActions}}
+              <div class="custom-action-row">
+                <input type="text" name="action_label" value="{{.Label}}" class="input" placeholder="Button-Name">
+                <select name="action_scope" class="input">
+                  <option value="item" {{if or (eq .Scope "item") (eq .Scope "anime")}}selected{{end}}>Eintrag</option>
+                  <option value="file" {{if or (eq .Scope "file") (eq .Scope "episode")}}selected{{end}}>Datei</option>
+                  <option value="game_install" {{if eq .Scope "game_install"}}selected{{end}}>Spiel installieren</option>
+                  <option value="game_launch" {{if eq .Scope "game_launch"}}selected{{end}}>Spiel starten</option>
+                </select>
+                <input type="text" name="action_template" value="{{.Template}}" class="input" placeholder="trp://plugin?path={{`{{folder_path_url}}`}}">
+                <button type="button" class="btn btn-danger btn-sm remove-action-btn">Entfernen</button>
+              </div>
+              {{end}}
+            </div>
+            <div style="margin-top:0.5rem;">
+              <button type="button" class="btn btn-link btn-sm add-action-btn">+ Aktion hinzufügen</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.6rem; margin-top:1rem;">
+            <button type="submit" class="btn btn-primary btn-sm">Änderungen speichern</button>
+            <button type="submit" form="delLib{{.ID}}" class="btn btn-danger btn-sm" onclick="return confirm('Bibliothek „{{.Name}}“ inkl. aller zugehörigen Einträge wirklich löschen?');">Bibliothek löschen</button>
+          </div>
+        </form>
+        <form method="POST" action="/libraries/{{.ID}}/delete" id="delLib{{.ID}}" style="display:none;"></form>
+      </div>
+    </details>
+    {{end}}
+  </div>
+  {{end}}
+</div>
+
+<div class="card-box">
+  <h3 style="margin-top:0;">Neue Bibliothek anlegen</h3>
+  <form method="POST" action="/libraries">
+    <div class="config-grid">
+      <div class="form-group">
+        <label for="new_name">Name</label>
+        <input type="text" id="new_name" name="name" placeholder="z.B. Animes" required>
+      </div>
+      <div class="form-group">
+        <label for="new_media_type">Medientyp</label>
+        <select id="new_media_type" name="media_type" class="input" style="width:100%;">
+          {{range .MediaTypes}}
+            <option value="{{.Value}}">{{.Label}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="new_provider">Provider</label>
+        <select id="new_provider" name="provider" class="input" style="width:100%;">
+          {{range .Providers}}
+            <option value="{{.ID}}">{{.DisplayName}} ({{.ID}})</option>
+          {{end}}
+        </select>
+      </div>
+    </div>
+
+    <div class="config-grid">
+      <div class="form-group">
+        <label for="new_root_path">Server-Verzeichnis (<code>root_path</code>)</label>
+        <input type="text" id="new_root_path" name="root_path" placeholder="z.B. \\nas01\Archiv\Animes" required>
+      </div>
+      <div class="form-group">
+        <label for="new_client_root_path">Client-Verzeichnis (optional)</label>
+        <input type="text" id="new_client_root_path" name="client_root_path" placeholder="leer = Server-Verzeichnis">
+      </div>
+      <div class="form-group">
+        <label for="new_client_sep">Client-Pfadtrenner</label>
+        <select id="new_client_sep" name="client_path_separator" class="input" style="width:100%;">
+          <option value="">Automatisch</option>
+          <option value="\">Windows (\)</option>
+          <option value="/">POSIX (/)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="custom-actions-box">
+      <label style="display:block; font-weight:600; color:#cfd6df; margin-bottom:0.4rem;">Custom-URL-Aktionen (optional)</label>
+      <div class="custom-actions-list"></div>
+      <div style="margin-top:0.5rem;">
+        <button type="button" class="btn btn-link btn-sm add-action-btn">+ Aktion hinzufügen</button>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem;">
+      <button type="submit" class="btn btn-primary">Bibliothek anlegen</button>
+    </div>
+  </form>
+
+  <details class="placeholder-details" style="margin-top:1.1rem;">
+    <summary>Platzhalter-Übersicht anzeigen (siehe auch <code>docs/custom-urls.md</code>)</summary>
+    <div class="table-wrap" style="margin-top:0.65rem;">
+      <table class="placeholder-table">
+        <thead>
+          <tr><th>Platzhalter</th><th>Bereich</th><th>Beschreibung</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>{{"{{item_id}}"}}</code>, <code>{{"{{external_id}}"}}</code>, <code>{{"{{library_id}}"}}</code></td><td>Beide</td><td>Interne ID, externe Provider-ID, Bibliotheks-ID</td></tr>
+          <tr><td><code>{{"{{title}}"}}</code> / <code>{{"{{title_url}}"}}</code></td><td>Beide</td><td>Anzeigetitel (roh / URL-kodiert)</td></tr>
+          <tr><td><code>{{"{{folder_name}}"}}</code> / <code>{{"{{folder_name_url}}"}}</code></td><td>Beide</td><td>Ordnername (roh / URL-kodiert)</td></tr>
+          <tr><td><code>{{"{{folder_path}}"}}</code> / <code>{{"{{folder_path_url}}"}}</code> / <code>{{"{{folder_path_b64}}"}}</code></td><td>Beide</td><td>Gemappter Ordnerpfad (roh / URL-kodiert / Base64)</td></tr>
+          <tr><td><code>{{"{{playlist_url}}"}}</code> / <code>{{"{{playlist_url_url}}"}}</code> / <code>{{"{{playlist_url_b64}}"}}</code></td><td>Beide</td><td>Laufzeit-M3U-Playlist-URL (bei 0 Dateien ausgeblendet)</td></tr>
+          <tr><td><code>{{"{{file_id}}"}}</code>, <code>{{"{{sort_index}}"}}</code>, <code>{{"{{file_kind}}"}}</code></td><td>Datei</td><td>Datei-ID, Episoden-/Seitennummer, Dateityp</td></tr>
+          <tr><td><code>{{"{{file_name}}"}}</code> / <code>{{"{{file_name_url}}"}}</code></td><td>Datei</td><td>Dateiname (roh / URL-kodiert)</td></tr>
+          <tr><td><code>{{"{{file_path}}"}}</code> / <code>{{"{{file_path_url}}"}}</code> / <code>{{"{{file_path_b64}}"}}</code></td><td>Datei</td><td>Gemappter Dateipfad (roh / URL-kodiert / Base64)</td></tr>
+          <tr><td><code>{{"{{device_id}}"}}</code>, <code>{{"{{user_id}}"}}</code>, <code>{{"{{install_state}}"}}</code></td><td>Spiel</td><td>Aktives Client-Gerät, Benutzer-ID, Installationsstatus</td></tr>
+          <tr><td><code>{{"{{install_path}}"}}</code>, <code>{{"{{launch_path}}"}}</code> *(+ <code>_url</code> / <code>_b64</code>)*</td><td>Spiel</td><td>Lokaler Installationsordner bzw. Start-Executable auf dem Client</td></tr>
+          <tr><td><code>{{"{{callback_url}}"}}</code> / <code>{{"{{callback_url_url}}"}}</code></td><td>Spiel</td><td>JSON-Callback-API (<code>/api/client/game-state</code>) für Status-Rückmeldungen</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<template id="actionRowTemplate">
+  <div class="custom-action-row">
+    <input type="text" name="action_label" class="input" placeholder="Button-Name (z.B. Ordner öffnen)">
+    <select name="action_scope" class="input">
+      <option value="item">Eintrag</option>
+      <option value="file">Datei</option>
+      <option value="game_install">Spiel installieren</option>
+      <option value="game_launch">Spiel starten</option>
+    </select>
+    <input type="text" name="action_template" class="input" placeholder="trp://plugin_name?path={{`{{folder_path_url}}`}}">
+    <button type="button" class="btn btn-danger btn-sm remove-action-btn">Entfernen</button>
+  </div>
+</template>
+
+<script>
+(function() {
+  const rowTpl = document.getElementById("actionRowTemplate");
+
+  function bindRemove(btn) {
+    btn.addEventListener("click", function() {
+      const row = btn.closest(".custom-action-row");
+      if (row) row.remove();
+    });
+  }
+
+  document.querySelectorAll(".remove-action-btn").forEach(bindRemove);
+
+  document.querySelectorAll(".add-action-btn").forEach(function(addBtn) {
+    addBtn.addEventListener("click", function() {
+      const box = addBtn.closest(".custom-actions-box");
+      const list = box ? box.querySelector(".custom-actions-list") : null;
+      if (!list || !rowTpl) return;
+      const frag = rowTpl.content.cloneNode(true);
+      const rmBtn = frag.querySelector(".remove-action-btn");
+      if (rmBtn) bindRemove(rmBtn);
+      list.appendChild(frag);
+    });
+  });
+
+  const typeSelect = document.getElementById("new_media_type");
+  const providerSelect = document.getElementById("new_provider");
+  if (typeSelect && providerSelect) {
+    const defaultProviders = {
+      anime: "anilist",
+      series: "tmdb",
+      movie: "tmdb",
+      video: "local_video",
+      game: "local_game",
+      gallery: "local_gallery",
+    };
+    function syncDefaultProvider() {
+      const wanted = defaultProviders[typeSelect.value];
+      if (!wanted) return;
+      const opt = Array.from(providerSelect.options).find(function(o) { return o.value === wanted; });
+      if (opt) providerSelect.value = wanted;
+    }
+    typeSelect.addEventListener("change", syncDefaultProvider);
+    syncDefaultProvider();
+  }
+})();
+</script>
+{{end}}

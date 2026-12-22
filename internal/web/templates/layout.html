@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Title}} – Media Indexer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div class="brand">
+      <a href="/" class="brand-link">Media Indexer</a>
+    </div>
+    <nav class="nav">
+      <a href="/" class="nav-link {{if eq .ActiveNav "library"}}active{{end}}">Bibliothek</a>
+      <a href="/manage" class="nav-link {{if eq .ActiveNav "manage"}}active{{end}}">Verwalten</a>
+      <a href="/libraries" class="nav-link {{if eq .ActiveNav "libraries"}}active{{end}}">Bibliotheken</a>
+      <a href="/scan" class="nav-link {{if eq .ActiveNav "scan"}}active{{end}}">
+        Scan
+        {{if ne .ScanPhase "idle"}}<span class="pill-count">{{.ScanPhase}}</span>{{end}}
+      </a>
+      <a href="/config" class="nav-link {{if eq .ActiveNav "config"}}active{{end}}">Konfiguration</a>
+
+      {{if .MultiUser}}
+        {{if .AllUsers}}
+        <form method="POST" action="/profiles/switch" class="profile-switch-form">
+          <select name="user_id" class="input profile-select" onchange="this.form.submit()" aria-label="Aktives Profil wechseln">
+            {{range .AllUsers}}
+              <option value="{{.ID}}" {{if and $.CurrentUser (eq .ID $.CurrentUser.ID)}}selected{{end}}>{{.Label}}</option>
+            {{end}}
+          </select>
+        </form>
+        {{end}}
+        <a href="/profiles" class="nav-link {{if eq .ActiveNav "profiles"}}active{{end}}">Profile</a>
+      {{else}}
+        {{if .CurrentUser}}
+        <span class="user-badge" title="Aktiver OS-Benutzer">{{.CurrentUser.Label}}</span>
+        {{end}}
+      {{end}}
+
+      <form method="POST" action="/quit" style="margin:0;" onsubmit="return confirm('Media Indexer wirklich beenden?');">
+        <button type="submit" class="btn btn-danger btn-sm">Beenden</button>
+      </form>
+    </nav>
+  </header>
+
+  {{if .FlashOK}}
+  <div class="alert alert-ok">{{.FlashOK}}</div>
+  {{end}}
+  {{if .FlashErr}}
+  <div class="alert alert-err">{{.FlashErr}}</div>
+  {{end}}
+
+  {{template "content" .}}
+</div>
+</body>
+</html>

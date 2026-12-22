@@ -1,0 +1,18 @@
+{
+  "id": "hades-gog-1.38",
+  "title": {
+    "english": "Hades",
+    "japanese": "ハデス"
+  },
+  "description": "Kämpfe dich als unsterblicher Prinz der Unterwelt aus der Hölle frei – ein actiongeladenes Rogue-like von Supergiant Games.",
+  "platform": "PC / Windows",
+  "version": "1.38.290",
+  "developer": "Supergiant Games",
+  "tags": [
+    { "type": "genre", "name": "Action" },
+    { "type": "genre", "name": "Roguelike" },
+    { "type": "tag", "name": "Indie" },
+    { "type": "tag", "name": "Controller Support" },
+    { "type": "tag", "name": "Endboss-Spoiler", "hidden": true }
+  ]
+}

@@ -1,0 +1,54 @@
+{{define "content"}}
+<div class="detail-topbar">
+  <a href="/" class="btn btn-link">← Zurück zur Bibliothek</a>
+</div>
+
+<div class="profile-layout">
+  <section class="card-box">
+    <h2 style="margin-top:0;">Vorhandene Profile</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">
+      Jedes Profil speichert seinen eigenen Gesehen-Status, Episoden-Fortschritt und Favoriten.
+    </p>
+
+    <div class="profile-list">
+      {{range .AllUsers}}
+      {{$isActive := and $.CurrentUser (eq .ID $.CurrentUser.ID)}}
+      <div class="profile-item {{if $isActive}}active{{end}}">
+        <div>
+          <div style="font-weight:700; color:#fff;">
+            {{.Label}}
+            {{if $isActive}}<span class="badge badge-synced" style="margin-left:0.4rem;">Aktiv</span>{{end}}
+          </div>
+          <div style="font-size:0.82rem; color:var(--muted);">Benutzername: <code>{{.Username}}</code></div>
+        </div>
+        {{if not $isActive}}
+        <form method="POST" action="/profiles/switch" style="margin:0;">
+          <input type="hidden" name="user_id" value="{{.ID}}">
+          <input type="hidden" name="return_to" value="/profiles">
+          <button type="submit" class="btn btn-primary btn-sm">Wechseln</button>
+        </form>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+  </section>
+
+  <section class="card-box">
+    <h2 style="margin-top:0;">Neues Profil anlegen</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">
+      Lege ein weiteres lokales Profil für das Heimnetz an.
+    </p>
+    <form method="POST" action="/profiles">
+      <div class="form-group">
+        <label for="username">Benutzername</label>
+        <input type="text" id="username" name="username" placeholder="z.B. alice" pattern="[a-zA-Z0-9._-]{1,40}" required>
+      </div>
+      <div class="form-group">
+        <label for="display_name">Anzeigename (optional)</label>
+        <input type="text" id="display_name" name="display_name" placeholder="z.B. Alice">
+      </div>
+      <button type="submit" class="btn btn-primary">Profil anlegen &amp; aktivieren</button>
+    </form>
+  </section>
+</div>
+{{end}}

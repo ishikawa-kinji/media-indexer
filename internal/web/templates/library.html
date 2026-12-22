@@ -1,0 +1,400 @@
+{{define "content"}}
+{{if ne .Scan.Phase "idle"}}
+<div class="alert alert-info">
+  <div>
+    <strong>Aktiver Scan-Status ({{.Scan.Phase}}{{if .Scan.LibraryName}} · {{.Scan.LibraryName}}{{end}}):</strong>
+    {{if eq .Scan.Phase "scanning"}}Scan läuft ({{.Scan.Processed}} / {{.Scan.Total}}){{end}}
+    {{if eq .Scan.Phase "selecting"}}Bitte wähle einen Treffer für „{{.Scan.SelectFolder}}“ aus.{{end}}
+    {{if eq .Scan.Phase "unmatched"}}{{.Scan.UnmatchedCount}} offene Einträge warten auf manuelle Zuordnung.{{end}}
+    {{if eq .Scan.Phase "processing"}}Manuelle Einträge werden verarbeitet...{{end}}
+  </div>
+  <a href="/scan" class="btn btn-primary btn-sm">Zur Scan-Ansicht</a>
+</div>
+{{end}}
+
+<div class="card-box library-header-box">
+  <div class="library-tabs">
+    <a href="/" class="filter-pill {{if eq .ActiveLibraryID 0}}active{{end}}">Alle Bibliotheken</a>
+    {{range .Libraries}}
+      <a href="/?lib={{.ID}}" class="filter-pill {{if eq $.ActiveLibraryID .ID}}active{{end}}">
+        {{.Name}} <span style="opacity:0.75; font-size:0.78em;">({{mediaTypeLabel .MediaType}})</span>
+      </a>
+    {{end}}
+  </div>
+
+  <div class="library-toolbar" style="margin-top:0.85rem;">
+    <div class="library-heading">
+      <h2 style="margin:0; font-size:1.25rem; color:#fff;">Medienbibliothek</h2>
+      <span class="count-pill" id="libraryCount">{{len .Items}} Einträge</span>
+      {{if .HasGameItems}}
+      <form method="POST" action="/client/device" class="device-switcher-form">
+        <input type="hidden" name="return_to" value="/{{if gt .ActiveLibraryID 0}}?lib={{.ActiveLibraryID}}{{end}}">
+        <label for="libraryDeviceSelect" style="font-size:0.8rem; color:var(--muted);">Gerät:</label>
+        <select id="libraryDeviceSelect" name="device_id" class="input select-input" onchange="this.form.submit()">
+          {{$curDev := .ActiveDeviceID}}
+          {{range .KnownDevices}}
+            <option value="{{.}}" {{if eq . $curDev}}selected{{end}}>{{if eq . "default"}}Lokal{{else}}{{.}}{{end}}</option>
+          {{end}}
+        </select>
+      </form>
+      {{end}}
+    </div>
+
+    <div class="library-controls">
+      <input type="search" id="librarySearch" class="search-input" placeholder="Titel oder Ordner suchen..." aria-label="Medien suchen">
+      <select id="librarySort" class="input select-input" aria-label="Sortierung">
+        <option value="title_asc">Titel (A–Z)</option>
+        <option value="title_desc">Titel (Z–A)</option>
+        <option value="year_desc">Jahr (Neu → Alt)</option>
+        <option value="score_desc">Score (Hoch → Niedrig)</option>
+        <option value="updated_desc">Zuletzt aktualisiert</option>
+      </select>
+      {{if gt .ActiveLibraryID 0}}
+        <a href="/manage?lib={{.ActiveLibraryID}}" class="btn btn-link">Verwalten</a>
+      {{else}}
+        <a href="/manage" class="btn btn-link">Verwalten</a>
+      {{end}}
+    </div>
+  </div>
+
+  <div class="status-filter-row" id="watchStatusFilters">
+    <button type="button" class="filter-pill active" data-watch="all">Alle</button>
+    <button type="button" class="filter-pill" data-watch="unwatched">Ungesehen</button>
+    <button type="button" class="filter-pill" data-watch="watching">Aktiv</button>
+    <button type="button" class="filter-pill" data-watch="completed">Abgeschlossen</button>
+    <button type="button" class="filter-pill" data-watch="plan_to_watch">Geplant</button>
+    <button type="button" class="filter-pill" data-watch="dropped">Abgebrochen</button>
+    <button type="button" class="filter-pill" id="favFilterBtn" data-fav="0">★ Favoriten</button>
+    {{if .HasGameItems}}
+    <button type="button" class="filter-pill" id="installedFilterBtn" data-installed="0">✓ Installiert</button>
+    {{end}}
+  </div>
+
+  {{if gt (len .MetaCounts) 0}}
+  <div class="tag-filter-section" id="tagFilterSection">
+    <div class="tag-filter-header">
+      <span class="tag-filter-label">Genres &amp; Tags (UND-Filter)</span>
+      <div class="tag-filter-tools">
+        <input type="search" id="tagChipSearch" class="input tag-search-input" placeholder="Tags filtern..." aria-label="Tags filtern">
+        {{if gt (len .MetaCounts) 24}}
+        <button type="button" id="toggleAllTagsBtn" class="btn btn-link btn-sm">Alle Tags anzeigen ({{len .MetaCounts}})</button>
+        {{end}}
+        <button type="button" id="clearTagsBtn" class="btn btn-skip btn-sm" style="display:none;">Filter zurücksetzen</button>
+      </div>
+    </div>
+
+    <div id="activeTagBar" class="active-tag-bar" style="display:none;"></div>
+
+    <div class="tag-chip-list" id="tagFilterList">
+      {{range $i, $m := .MetaCounts}}
+      <button type="button"
+              class="tag-chip chip-{{$m.Type}}{{if ge $i 24}} tag-chip-extra{{end}}"
+              data-tag="{{$m.Name}}"
+              data-type="{{$m.Type}}">
+        <span>{{$m.Name}}</span>
+        <span class="tag-chip-count">{{$m.Count}}</span>
+      </button>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+</div>
+
+{{if eq (len .Items) 0}}
+<div class="card-box empty-state">
+  <h3 style="margin-top:0; color:#fff;">Noch keine Einträge in dieser Ansicht</h3>
+  <p style="color:var(--muted); margin-bottom:1.1rem;">
+    Starte im Verwaltungsbereich einen Scan für deine Bibliothek, um lokale Ordner und Metadaten einzulesen.
+  </p>
+  <div style="display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap;">
+    {{if gt .ActiveLibraryID 0}}
+      <a href="/manage?lib={{.ActiveLibraryID}}" class="btn btn-primary">Zum Bearbeitungsmodus</a>
+    {{else}}
+      <a href="/manage" class="btn btn-primary">Zum Bearbeitungsmodus</a>
+    {{end}}
+    <a href="/libraries" class="btn btn-link">Bibliotheken verwalten</a>
+  </div>
+</div>
+{{else}}
+<div class="library-grid" id="libraryGrid">
+  {{range .Items}}
+  <a href="/media/{{.ID}}"
+     class="poster-card"
+     data-title="{{.DisplayTitle}}"
+     data-search="{{.DisplayTitle}} {{.Title}} {{.TitleEnglish}} {{.TitleNative}} {{.FolderName}}"
+     data-year="{{.Year}}"
+     data-score="{{printf "%.2f" .Score}}"
+     data-updated="{{.LastUpdated}}"
+     data-tags="{{toJSON .VisibleMetaNames}}"
+     data-watch-status="{{.EffectiveWatchStatus}}"
+     data-favorite="{{if .IsFavorite}}1{{else}}0{{end}}"
+     {{if eq .MediaType "game"}}{{$gs := index $.GameStates .ID}}data-install-state="{{if $gs.IsInstalled}}installed{{else}}not_installed{{end}}"{{end}}>
+    <div class="poster-wrap">
+      {{if .HasCover}}
+        <img src="/covers/{{.ID}}" alt="{{.DisplayTitle}}" class="poster-img" loading="lazy">
+      {{else}}
+        <div class="poster-placeholder">Kein Cover</div>
+      {{end}}
+      {{if eq .MediaType "game"}}
+        {{$gs := index $.GameStates .ID}}
+        {{if $gs.IsInstalled}}
+          <span class="poster-installed-badge" title="Auf diesem Gerät installiert">✓ Installiert</span>
+        {{end}}
+      {{end}}
+      {{$ws := .EffectiveWatchStatus}}
+      {{if ne $ws "unwatched"}}
+        <span class="poster-watch-badge watch-{{$ws}}">
+          {{if eq $ws "completed"}}✓ Fertig{{end}}
+          {{if eq $ws "watching"}}▶ {{.ProgressCount}}{{if gt .UnitCount 0}}/{{.UnitCount}}{{end}}{{end}}
+          {{if eq $ws "plan_to_watch"}}◷ Geplant{{end}}
+          {{if eq $ws "dropped"}}✕ Abgebrochen{{end}}
+        </span>
+      {{end}}
+      {{if .IsFavorite}}
+        <span class="poster-fav-badge" title="Favorit">♥</span>
+      {{end}}
+      {{if gt .Score 0.0}}
+        <span class="poster-score">★ {{printf "%.1f" .Score}}</span>
+      {{end}}
+      {{if gt .Year 0}}
+        <span class="poster-year">{{.Year}}</span>
+      {{end}}
+    </div>
+    <div class="poster-info">
+      <div class="poster-title" title="{{.DisplayTitle}}">{{.DisplayTitle}}</div>
+      <div class="poster-sub">
+        {{if gt .UnitCount 0}}{{.UnitCount}} Einh.{{else}}{{mediaTypeLabel .MediaType}}{{end}}
+        {{if and .Title (ne .DisplayTitle .Title)}} · {{.Title}}{{end}}
+      </div>
+    </div>
+  </a>
+  {{end}}
+</div>
+
+<div id="libraryNoResults" class="card-box empty-state" style="display:none;">
+  <p style="margin:0; color:var(--muted);">Keine passenden Einträge für deine Suche oder Filter gefunden.</p>
+</div>
+{{end}}
+
+<script>
+(function() {
+  const grid = document.getElementById("libraryGrid");
+  const searchInput = document.getElementById("librarySearch");
+  const sortSelect = document.getElementById("librarySort");
+  const countEl = document.getElementById("libraryCount");
+  const noResults = document.getElementById("libraryNoResults");
+  const tagButtons = Array.from(document.querySelectorAll("#tagFilterList .tag-chip"));
+  const tagChipSearch = document.getElementById("tagChipSearch");
+  const toggleAllTagsBtn = document.getElementById("toggleAllTagsBtn");
+  const clearTagsBtn = document.getElementById("clearTagsBtn");
+  const activeTagBar = document.getElementById("activeTagBar");
+  const watchPills = Array.from(document.querySelectorAll("#watchStatusFilters .filter-pill[data-watch]"));
+  const favFilterBtn = document.getElementById("favFilterBtn");
+  const installedFilterBtn = document.getElementById("installedFilterBtn");
+
+  const initialTag = "{{.InitialTag}}".trim();
+  const selectedTags = new Map();
+  let showAllTags = false;
+  let activeWatchStatus = "all";
+  let onlyFavorites = false;
+  let onlyInstalled = false;
+
+  if (initialTag !== "") {
+    const matchBtn = tagButtons.find(b => (b.getAttribute("data-tag") || "").toLowerCase() === initialTag.toLowerCase());
+    if (matchBtn) {
+      const name = matchBtn.getAttribute("data-tag") || initialTag;
+      selectedTags.set(name.toLowerCase(), name);
+    } else {
+      selectedTags.set(initialTag.toLowerCase(), initialTag);
+    }
+  }
+
+  function updateTagChipsUI() {
+    const tagQ = (tagChipSearch ? tagChipSearch.value : "").trim().toLowerCase();
+
+    tagButtons.forEach(function(btn) {
+      const name = btn.getAttribute("data-tag") || "";
+      const lower = name.toLowerCase();
+      const isSelected = selectedTags.has(lower);
+      btn.classList.toggle("active", isSelected);
+
+      const isExtra = btn.classList.contains("tag-chip-extra");
+      let visible = true;
+      if (tagQ !== "") {
+        visible = lower.includes(tagQ);
+      } else if (isExtra && !showAllTags && !isSelected) {
+        visible = false;
+      }
+      btn.style.display = visible ? "" : "none";
+    });
+
+    if (clearTagsBtn) {
+      clearTagsBtn.style.display = selectedTags.size > 0 ? "" : "none";
+    }
+
+    if (activeTagBar) {
+      activeTagBar.innerHTML = "";
+      if (selectedTags.size === 0) {
+        activeTagBar.style.display = "none";
+      } else {
+        activeTagBar.style.display = "flex";
+        selectedTags.forEach(function(displayName, lowerKey) {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "active-tag-pill";
+          pill.textContent = displayName + " ×";
+          pill.addEventListener("click", function() {
+            selectedTags.delete(lowerKey);
+            updateAll();
+          });
+          activeTagBar.appendChild(pill);
+        });
+      }
+    }
+  }
+
+  function parseCardTags(card) {
+    if (card._tagSet) return card._tagSet;
+    const set = new Set();
+    try {
+      const arr = JSON.parse(card.getAttribute("data-tags") || "[]");
+      if (Array.isArray(arr)) {
+        arr.forEach(t => set.add(String(t).toLowerCase()));
+      }
+    } catch (e) {}
+    card._tagSet = set;
+    return set;
+  }
+
+  function updateLibrary() {
+    if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll(".poster-card"));
+    const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    const sortBy = sortSelect ? sortSelect.value : "title_asc";
+
+    const sorted = cards.slice().sort(function(a, b) {
+      const ta = (a.getAttribute("data-title") || "").toLowerCase();
+      const tb = (b.getAttribute("data-title") || "").toLowerCase();
+      if (sortBy === "title_asc") return ta.localeCompare(tb, "de");
+      if (sortBy === "title_desc") return tb.localeCompare(ta, "de");
+      if (sortBy === "year_desc") {
+        const diff = Number(b.getAttribute("data-year") || 0) - Number(a.getAttribute("data-year") || 0);
+        return diff !== 0 ? diff : ta.localeCompare(tb, "de");
+      }
+      if (sortBy === "score_desc") {
+        const diff = Number(b.getAttribute("data-score") || 0) - Number(a.getAttribute("data-score") || 0);
+        return diff !== 0 ? diff : ta.localeCompare(tb, "de");
+      }
+      if (sortBy === "updated_desc") {
+        const ua = a.getAttribute("data-updated") || "";
+        const ub = b.getAttribute("data-updated") || "";
+        if (ua !== ub) return ub.localeCompare(ua);
+        return ta.localeCompare(tb, "de");
+      }
+      return 0;
+    });
+
+    let visibleCount = 0;
+    const frag = document.createDocumentFragment();
+    sorted.forEach(function(card) {
+      const hay = (card.getAttribute("data-search") || "").toLowerCase();
+      const textMatch = q === "" || hay.includes(q);
+      const cardStatus = card.getAttribute("data-watch-status") || "unwatched";
+      const statusMatch = activeWatchStatus === "all" || cardStatus === activeWatchStatus;
+      const favMatch = !onlyFavorites || card.getAttribute("data-favorite") === "1";
+      const installedMatch = !onlyInstalled || card.getAttribute("data-install-state") === "installed";
+
+      let tagMatch = true;
+      if (selectedTags.size > 0) {
+        const cardTags = parseCardTags(card);
+        for (const key of selectedTags.keys()) {
+          if (!cardTags.has(key)) {
+            tagMatch = false;
+            break;
+          }
+        }
+      }
+
+      const matches = textMatch && statusMatch && favMatch && installedMatch && tagMatch;
+      card.style.display = matches ? "" : "none";
+      if (matches) visibleCount++;
+      frag.appendChild(card);
+    });
+    grid.appendChild(frag);
+
+    if (countEl) {
+      countEl.textContent = visibleCount === 1 ? "1 Eintrag" : visibleCount + " Einträge";
+    }
+    if (noResults) {
+      noResults.style.display = visibleCount === 0 ? "" : "none";
+    }
+  }
+
+  function updateAll() {
+    updateTagChipsUI();
+    updateLibrary();
+  }
+
+  tagButtons.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const name = btn.getAttribute("data-tag") || "";
+      const lower = name.toLowerCase();
+      if (selectedTags.has(lower)) {
+        selectedTags.delete(lower);
+      } else {
+        selectedTags.set(lower, name);
+      }
+      updateAll();
+    });
+  });
+
+  if (tagChipSearch) tagChipSearch.addEventListener("input", updateTagChipsUI);
+  if (toggleAllTagsBtn) {
+    toggleAllTagsBtn.addEventListener("click", function() {
+      showAllTags = !showAllTags;
+      toggleAllTagsBtn.textContent = showAllTags
+        ? "Weniger Tags anzeigen"
+        : "Alle Tags anzeigen (" + tagButtons.length + ")";
+      updateTagChipsUI();
+    });
+  }
+  if (clearTagsBtn) {
+    clearTagsBtn.addEventListener("click", function() {
+      selectedTags.clear();
+      if (tagChipSearch) tagChipSearch.value = "";
+      updateAll();
+    });
+  }
+  if (searchInput) searchInput.addEventListener("input", updateLibrary);
+  if (sortSelect) sortSelect.addEventListener("change", updateLibrary);
+
+  watchPills.forEach(function(pill) {
+    pill.addEventListener("click", function() {
+      watchPills.forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      activeWatchStatus = pill.getAttribute("data-watch") || "all";
+      updateLibrary();
+    });
+  });
+
+  if (favFilterBtn) {
+    favFilterBtn.addEventListener("click", function() {
+      onlyFavorites = !onlyFavorites;
+      favFilterBtn.classList.toggle("active", onlyFavorites);
+      favFilterBtn.setAttribute("data-fav", onlyFavorites ? "1" : "0");
+      updateLibrary();
+    });
+  }
+  if (installedFilterBtn) {
+    installedFilterBtn.addEventListener("click", function() {
+      onlyInstalled = !onlyInstalled;
+      installedFilterBtn.classList.toggle("active", onlyInstalled);
+      installedFilterBtn.setAttribute("data-installed", onlyInstalled ? "1" : "0");
+      updateLibrary();
+    });
+  }
+
+  updateAll();
+})();
+</script>
+{{end}}

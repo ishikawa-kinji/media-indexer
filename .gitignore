@@ -1,0 +1,48 @@
+# Local configuration & secrets
+config.json
+*.local.json
+.env
+.env.*
+
+# SQLite databases & temporary journal/WAL files
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Local caches & bundled external binaries/tools
+thumb_cache/
+tools/
+ffmpeg
+ffmpeg.exe
+ffprobe
+ffprobe.exe
+ffplay
+ffplay.exe
+
+# Go build & test artifacts
+anime-indexer
+anime-indexer.exe
+media-indexer
+media-indexer.exe
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+.config-*.tmp
+.thumb-*.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

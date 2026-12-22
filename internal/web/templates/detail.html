@@ -1,0 +1,495 @@
+{{define "content"}}
+<div class="detail-topbar">
+  <a href="/?lib={{.Library.ID}}" class="btn btn-link">← Zurück zu {{.Library.Name}}</a>
+  <a href="/manage?lib={{.Library.ID}}&amp;q={{urlquery .Item.FolderName}}" class="btn btn-link btn-sm">Im Bearbeitungsmodus öffnen</a>
+</div>
+
+<article class="card-box detail-hero">
+  <div class="detail-cover-col">
+    {{if .Item.HasCover}}
+      <img src="/covers/{{.Item.ID}}" alt="{{.Item.DisplayTitle}}" class="detail-cover">
+    {{else}}
+      <div class="detail-cover-placeholder">Kein Cover</div>
+    {{end}}
+  </div>
+
+  <div class="detail-body">
+    <h1 class="detail-title">{{.Item.DisplayTitle}}</h1>
+
+    <div class="detail-alt-titles">
+      {{if and .Item.Title (ne .Item.Title .Item.DisplayTitle)}}
+        <div>Alternativ: <span>{{.Item.Title}}</span></div>
+      {{end}}
+      {{if .Item.TitleNative}}
+        <div>Original: <span>{{.Item.TitleNative}}</span></div>
+      {{end}}
+    </div>
+
+    <div class="detail-pills">
+      <span class="meta-pill">{{mediaTypeLabel .Item.MediaType}} · {{.Library.Name}}</span>
+      {{if gt .Item.Score 0.0}}
+        <span class="meta-pill meta-pill-score">★ {{printf "%.1f" .Item.Score}} / 10</span>
+      {{end}}
+      {{if gt .Item.Year 0}}
+        <span class="meta-pill">Jahr: {{.Item.Year}}</span>
+      {{end}}
+      {{if gt .Item.UnitCount 0}}
+        <span class="meta-pill">{{.Item.UnitCount}} Einheiten</span>
+      {{end}}
+      {{if .Item.Status}}
+        <span class="meta-pill">Status: {{formatStatus .Item.Status}}</span>
+      {{end}}
+    </div>
+
+    <div class="detail-ext-links">
+      {{if .Item.ExternalURL}}
+        <a href="{{.Item.ExternalURL}}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Externe Quelle öffnen ↗</a>
+      {{end}}
+      {{$malID := .Item.MALID}}
+      {{if gt $malID 0}}
+        <a href="https://myanimelist.net/anime/{{$malID}}" target="_blank" rel="noopener" class="btn btn-link btn-sm">MyAnimeList ↗</a>
+      {{end}}
+      {{if .PlaylistURL}}
+        <a href="/media/{{.Item.ID}}/playlist.m3u" class="btn btn-link btn-sm">Playlist (.m3u)</a>
+      {{end}}
+      {{range .ItemActions}}
+        <a href="{{.URL}}" class="btn btn-success btn-sm">{{.Label}}</a>
+      {{end}}
+      {{if and .FFmpegAvailable .HasVideoFiles}}
+      <form method="POST" action="/media/{{.Item.ID}}/generate-cover" style="margin:0;">
+        <input type="hidden" name="return_to" value="/media/{{.Item.ID}}">
+        <button type="submit" class="btn btn-link btn-sm" title="Frame aus erstem Video als Cover extrahieren">Cover aus Video</button>
+      </form>
+      {{end}}
+    </div>
+
+    {{$visibleMeta := .Item.VisibleMetaItems}}
+    {{$hiddenMeta := .Item.HiddenMetaItems}}
+    {{if or $visibleMeta $hiddenMeta}}
+    <section class="detail-meta-section">
+      <h2 class="section-heading">Genres &amp; Tags</h2>
+      {{if $visibleMeta}}
+      <div class="meta-chip-list">
+        {{range $visibleMeta}}
+          <a href="/?lib={{$.Library.ID}}&amp;tag={{urlquery .Name}}" class="meta-chip meta-chip-{{.Type}}">{{.Name}}</a>
+        {{end}}
+      </div>
+      {{end}}
+      {{if $hiddenMeta}}
+      <details class="spoiler-tags">
+        <summary>Spoiler-Tags anzeigen ({{len $hiddenMeta}})</summary>
+        <div class="meta-chip-list" style="margin-top:0.5rem;">
+          {{range $hiddenMeta}}
+            <a href="/?lib={{$.Library.ID}}&amp;tag={{urlquery .Name}}" class="meta-chip meta-chip-spoiler">{{.Name}}</a>
+          {{end}}
+        </div>
+      </details>
+      {{end}}
+    </section>
+    {{end}}
+
+    <section class="synopsis-box">
+      <h2 class="section-heading">Beschreibung</h2>
+      {{$paras := paragraphs .Item.Description}}
+      {{if $paras}}
+        {{range $paras}}
+          <p>{{.}}</p>
+        {{end}}
+      {{else}}
+        <p style="color:var(--muted);">Keine Beschreibung vorhanden.</p>
+      {{end}}
+    </section>
+  </div>
+</article>
+
+<section class="card-box detail-user-state">
+  <div class="user-state-header">
+    <div>
+      <h2 class="section-heading" style="margin-bottom:0.2rem;">Mein Status</h2>
+      {{if .CurrentUser}}
+      <div style="font-size:0.82rem; color:var(--muted);">Profil: <strong>{{.CurrentUser.Label}}</strong></div>
+      {{end}}
+    </div>
+
+    <div class="user-state-quick">
+      <form method="POST" action="/media/{{.Item.ID}}/state" style="margin:0;">
+        <input type="hidden" name="action" value="toggle_favorite">
+        <button type="submit" class="btn btn-sm {{if .Item.IsFavorite}}btn-fav-active{{else}}btn-link{{end}}">
+          {{if .Item.IsFavorite}}★ Favorit{{else}}☆ Favorit{{end}}
+        </button>
+      </form>
+      <form method="POST" action="/media/{{.Item.ID}}/state" style="margin:0;">
+        <input type="hidden" name="action" value="inc_progress">
+        <button type="submit" class="btn btn-primary btn-sm">{{if eq .Library.MediaType "gallery"}}+1 Seite{{else if eq .Library.MediaType "game"}}+1 Std.{{else}}+1 Fortschritt{{end}}</button>
+      </form>
+    </div>
+  </div>
+
+  <form method="POST" action="/media/{{.Item.ID}}/state" class="user-state-form">
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="is_favorite" value="{{if .Item.IsFavorite}}1{{else}}0{{end}}">
+
+    <div class="state-field">
+      <label for="watch_status">Status</label>
+      {{$ws := .Item.EffectiveWatchStatus}}
+      <select id="watch_status" name="watch_status" class="input">
+        {{if eq .Library.MediaType "gallery"}}
+        <option value="unwatched" {{if eq $ws "unwatched"}}selected{{end}}>Ungelesen</option>
+        <option value="watching" {{if eq $ws "watching"}}selected{{end}}>Am Lesen</option>
+        <option value="completed" {{if eq $ws "completed"}}selected{{end}}>Gelesen</option>
+        <option value="plan_to_watch" {{if eq $ws "plan_to_watch"}}selected{{end}}>Geplant</option>
+        <option value="dropped" {{if eq $ws "dropped"}}selected{{end}}>Abgebrochen</option>
+        {{else if eq .Library.MediaType "game"}}
+        <option value="unwatched" {{if eq $ws "unwatched"}}selected{{end}}>Ungespielt</option>
+        <option value="watching" {{if eq $ws "watching"}}selected{{end}}>Am Spielen</option>
+        <option value="completed" {{if eq $ws "completed"}}selected{{end}}>Durchgespielt</option>
+        <option value="plan_to_watch" {{if eq $ws "plan_to_watch"}}selected{{end}}>Geplant</option>
+        <option value="dropped" {{if eq $ws "dropped"}}selected{{end}}>Abgebrochen</option>
+        {{else}}
+        <option value="unwatched" {{if eq $ws "unwatched"}}selected{{end}}>Ungesehen</option>
+        <option value="watching" {{if eq $ws "watching"}}selected{{end}}>Am Schauen / Aktiv</option>
+        <option value="completed" {{if eq $ws "completed"}}selected{{end}}>Abgeschlossen</option>
+        <option value="plan_to_watch" {{if eq $ws "plan_to_watch"}}selected{{end}}>Geplant</option>
+        <option value="dropped" {{if eq $ws "dropped"}}selected{{end}}>Abgebrochen</option>
+        {{end}}
+      </select>
+    </div>
+
+    <div class="state-field">
+      <label for="progress_count">{{if eq .Library.MediaType "gallery"}}Seiten{{else if eq .Library.MediaType "game"}}Spielzeit (Std.){{else}}Fortschritt{{end}}</label>
+      <div class="episode-input-row">
+        <input type="number" id="progress_count" name="progress_count" min="0" value="{{.Item.ProgressCount}}" class="input" style="width:95px;">
+        <span style="color:var(--muted); font-size:0.86rem;">
+          {{if eq .Library.MediaType "game"}}Std.{{else if gt .Item.UnitCount 0}}/ {{.Item.UnitCount}}{{else if eq .Library.MediaType "gallery"}}Seiten{{else}}Einh.{{end}}
+        </span>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-success btn-sm">Status speichern</button>
+  </form>
+</section>
+
+{{if eq .Library.MediaType "game"}}
+<section class="card-box game-client-box">
+  <div class="user-state-header">
+    <div>
+      <h2 class="section-heading" style="margin-bottom:0.2rem;">Installation &amp; Start auf diesem Gerät</h2>
+      <div style="font-size:0.82rem; color:var(--muted);">
+        Aktives Gerät: <strong>{{.ActiveDeviceLabel}}</strong> · Quelle: <strong>{{if eq .Item.GameOrigin "store"}}Online-Store{{else}}Lokales Archiv (NAS){{end}}</strong>
+      </div>
+    </div>
+
+    <form method="POST" action="/client/device" class="device-switcher-form">
+      <input type="hidden" name="return_to" value="/media/{{.Item.ID}}">
+      <select name="device_id" class="input select-input" aria-label="Gerät wählen" onchange="this.form.submit()">
+        {{$curDev := .ActiveDeviceID}}
+        {{range .KnownDevices}}
+          <option value="{{.}}" {{if eq . $curDev}}selected{{end}}>{{if eq . "default"}}Lokal{{else}}{{.}}{{end}}</option>
+        {{end}}
+      </select>
+      <input type="text" name="custom_device_id" class="input" placeholder="Neues Gerät (z.B. Gaming-PC)" style="width:185px;">
+      <button type="submit" class="btn btn-link btn-sm">Gerät setzen</button>
+    </form>
+  </div>
+
+  {{if and .GameState .GameState.IsInstalled}}
+  <div class="game-state-banner is-installed">
+    <div class="game-state-info">
+      <span class="badge badge-synced">Installiert</span>
+      {{if .GameState.InstallPath}}
+        <span class="game-path-hint">Ordner: <code>{{.GameState.InstallPath}}</code></span>
+      {{end}}
+      {{if .GameState.LaunchPath}}
+        <span class="game-path-hint">Start: <code>{{.GameState.LaunchPath}}</code></span>
+      {{end}}
+    </div>
+    <div class="game-primary-actions">
+      {{range .GameLaunchActions}}
+        <a href="{{.URL}}" class="btn btn-success">{{.Label}}</a>
+      {{end}}
+      {{if eq (len .GameLaunchActions) 0}}
+        <span style="font-size:0.82rem; color:var(--muted);">Keine „Spiel starten“-Custom-URL konfiguriert (siehe <a href="/libraries" style="color:var(--primary);">Bibliotheken</a>).</span>
+      {{end}}
+    </div>
+  </div>
+  {{else}}
+  <div class="game-state-banner is-not-installed">
+    <div class="game-state-info">
+      <span class="badge badge-unknown">Nicht installiert</span>
+      <span style="font-size:0.84rem; color:var(--muted);">Dieses Spiel ist auf „{{.ActiveDeviceLabel}}“ noch nicht als installiert hinterlegt.</span>
+    </div>
+    <div class="game-primary-actions">
+      {{range .GameInstallActions}}
+        <a href="{{.URL}}" class="btn btn-primary">{{.Label}}</a>
+      {{end}}
+      {{if eq (len .GameInstallActions) 0}}
+        <span style="font-size:0.82rem; color:var(--muted);">Optional in <a href="/libraries" style="color:var(--primary);">Bibliotheken</a> eine Aktion vom Bereich „Spiel installieren“ anlegen.</span>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+
+  <details class="game-state-edit-details" style="margin-top:0.85rem;">
+    <summary style="cursor:pointer; color:var(--primary); font-size:0.86rem; font-weight:600;">
+      {{if and .GameState .GameState.IsInstalled}}Installationspfade bearbeiten oder als nicht installiert markieren{{else}}Bereits auf diesem Gerät installiert? Lokalen Pfad hinterlegen{{end}}
+    </summary>
+    <form method="POST" action="/media/{{.Item.ID}}/game-state" class="user-state-form" style="margin-top:0.75rem;">
+      <input type="hidden" name="return_to" value="/media/{{.Item.ID}}">
+      <input type="hidden" name="device_id" value="{{.ActiveDeviceID}}">
+      <div class="state-field">
+        <label for="game_install_state">Installationszustand</label>
+        {{$inst := "not_installed"}}
+        {{if and .GameState .GameState.IsInstalled}}{{$inst = "installed"}}{{end}}
+        <select id="game_install_state" name="install_state" class="input">
+          <option value="not_installed" {{if eq $inst "not_installed"}}selected{{end}}>Nicht installiert</option>
+          <option value="installed" {{if eq $inst "installed"}}selected{{end}}>Installiert (Spiel starten)</option>
+        </select>
+      </div>
+      <div class="state-field" style="flex:1 1 220px;">
+        <label for="game_install_path">Lokaler Installationsordner</label>
+        <input type="text" id="game_install_path" name="install_path" value="{{if .GameState}}{{.GameState.InstallPath}}{{end}}" class="input" style="width:100%;" placeholder="z.B. D:\Games\Hades">
+      </div>
+      <div class="state-field" style="flex:1 1 240px;">
+        <label for="game_launch_path">Lokale Start-Datei / URI</label>
+        <input type="text" id="game_launch_path" name="launch_path" value="{{if .GameState}}{{.GameState.LaunchPath}}{{end}}" class="input" style="width:100%;" placeholder="z.B. D:\Games\Hades\Hades.exe">
+      </div>
+      <button type="submit" class="btn btn-success btn-sm">Client-Status speichern</button>
+    </form>
+  </details>
+</section>
+{{end}}
+
+<section class="card-box detail-episodes-box">
+  <div class="user-state-header">
+    <div>
+      <h2 class="section-heading" style="margin-bottom:0.2rem;">
+        {{if eq .Library.MediaType "gallery"}}Galerie-Seiten ({{len .Files}}){{else if eq .Library.MediaType "game"}}Spiele-Dateien / Installer ({{len .Files}}){{else}}Dateien / Episoden ({{len .Files}}){{end}}
+      </h2>
+      <div style="font-size:0.82rem; color:var(--muted);">
+        {{if eq .Library.MediaType "gallery"}}Klicke auf eine Seite, um den Vollbild-Reader zu öffnen (Pfeiltasten / Esc){{else if eq .Library.MediaType "game"}}Erfasste ausführbare Dateien, Installer und Archive im NAS-Ordner{{else}}Erfasste Mediendateien im lokalen Ordner{{end}}
+      </div>
+    </div>
+    <div class="user-state-quick">
+      {{if and (ne .Library.MediaType "gallery") (ne .Library.MediaType "game") (gt (len .Files) 0)}}
+      <div class="view-toggle" role="group" aria-label="Darstellung">
+        <button type="button" class="btn btn-sm view-toggle-btn active" id="viewListBtn" data-view="list">Liste</button>
+        <button type="button" class="btn btn-sm view-toggle-btn" id="viewGridBtn" data-view="grid">Raster</button>
+      </div>
+      {{end}}
+      {{if .PlaylistURL}}
+        <a href="/media/{{.Item.ID}}/playlist.m3u" class="btn btn-link btn-sm">Playlist (.m3u)</a>
+      {{end}}
+      {{if and .FFmpegAvailable .HasVideoFiles}}
+      <form method="POST" action="/media/{{.Item.ID}}/generate-thumbs" style="margin:0;">
+        <input type="hidden" name="return_to" value="/media/{{.Item.ID}}">
+        <button type="submit" class="btn btn-link btn-sm" title="Fehlende Video-Thumbnails lokal im Cache erzeugen">Thumbnails erzeugen</button>
+      </form>
+      {{end}}
+      <form method="POST" action="/media/{{.Item.ID}}/scan-files" style="margin:0;">
+        <input type="hidden" name="return_to" value="/media/{{.Item.ID}}">
+        <button type="submit" class="btn btn-primary btn-sm">Dateien neu einlesen</button>
+      </form>
+    </div>
+  </div>
+
+  {{if eq (len .Files) 0}}
+    <p style="margin:0; color:var(--muted); font-size:0.9rem;">
+      Noch keine Dateien erfasst. Klicke auf „Dateien neu einlesen“, um den Ordner zu scannen.
+    </p>
+  {{else if eq .Library.MediaType "gallery"}}
+    <div class="gallery-grid" id="galleryGrid">
+      {{range $idx, $f := .Files}}
+      <div class="gallery-thumb-card {{if $f.IsWatched}}watched{{end}}">
+        <button type="button"
+                class="gallery-thumb-btn"
+                data-gallery-index="{{$idx}}"
+                data-src="/media/{{$.Item.ID}}/files/{{$f.ID}}"
+                data-name="{{$f.FileName}}">
+          <div class="gallery-thumb-img-wrap">
+            <img loading="lazy" src="/media/{{$.Item.ID}}/files/{{$f.ID}}" alt="{{$f.FileName}}">
+          </div>
+          <div class="gallery-thumb-caption">
+            <span class="gallery-thumb-index">
+              {{if gt $f.SortIndex 0}}#{{printf "%02d" $f.SortIndex}}{{else}}{{$f.FileName}}{{end}}
+            </span>
+            <span class="gallery-thumb-size">{{$f.FormattedSize}}</span>
+          </div>
+        </button>
+        {{if $f.Actions}}
+        <div class="gallery-thumb-actions">
+          {{range $f.Actions}}
+            <a href="{{.URL}}" class="btn btn-success btn-sm">{{.Label}}</a>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+
+    <div id="galleryLightbox" class="gallery-lightbox" hidden role="dialog" aria-modal="true" aria-label="Galerie-Ansicht">
+      <button type="button" class="gallery-lightbox-close" id="lightboxClose" aria-label="Schließen">×</button>
+      <div class="gallery-lightbox-stage">
+        <button type="button" class="gallery-lightbox-nav gallery-lightbox-prev" id="lightboxPrev" aria-label="Vorherige Seite">‹</button>
+        <img id="lightboxImg" src="" alt="Galerie-Seite">
+        <button type="button" class="gallery-lightbox-nav gallery-lightbox-next" id="lightboxNext" aria-label="Nächste Seite">›</button>
+      </div>
+      <div class="gallery-lightbox-bar">
+        <span id="lightboxCaption"></span>
+        <span id="lightboxCounter"></span>
+      </div>
+    </div>
+  {{else}}
+    <div class="episode-list" id="episodeList">
+      {{range .Files}}
+      <div class="episode-row {{if .IsWatched}}watched{{end}}">
+        <div class="episode-main">
+          {{if or .HasThumbnail (and $.FFmpegAvailable (eq .FileKind "video"))}}
+          <div class="episode-thumb-wrap">
+            <img loading="lazy" src="/media/{{$.Item.ID}}/files/{{.ID}}/thumb" alt="{{.FileName}}" onerror="this.parentElement.style.display='none'">
+          </div>
+          {{else if ne $.Library.MediaType "game"}}
+          <div class="episode-thumb-placeholder">{{.EpisodeCode}}</div>
+          {{end}}
+          <span class="episode-num-badge">{{if eq $.Library.MediaType "game"}}{{.FileKindLabel}}{{else}}{{.EpisodeCode}}{{end}}</span>
+          <div class="episode-info">
+            <div class="episode-filename">
+              {{if .IsWatched}}<span class="ep-watched-check" title="Bereits angesehen">✓</span>{{end}}
+              {{.FileName}}
+            </div>
+            <div class="episode-meta">
+              {{if and .RelativePath (ne .RelativePath .FileName)}}<code>{{.RelativePath}}</code> · {{end}}
+              {{.FormattedSize}}
+            </div>
+          </div>
+        </div>
+        {{if .Actions}}
+        <div class="episode-actions">
+          {{range .Actions}}
+            <a href="{{.URL}}" class="btn btn-success btn-sm">{{.Label}}</a>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+  {{end}}
+</section>
+
+<section class="card-box detail-local-box">
+  <h2 class="section-heading" style="margin-bottom:0.85rem;">Lokale Ablage</h2>
+  <div class="detail-info-grid">
+    <div>
+      <div class="info-label">Ordnername</div>
+      <div class="info-value">{{.Item.FolderName}}</div>
+    </div>
+    <div>
+      <div class="info-label">Gespeicherter Pfad</div>
+      <div class="info-value path-row">
+        <code id="localFolderPath">{{if .Item.FolderPath}}{{.Item.FolderPath}}{{else}}–{{end}}</code>
+        {{if .Item.FolderPath}}
+          <button type="button" class="btn btn-link btn-sm" id="copyPathBtn">Pfad kopieren</button>
+        {{end}}
+      </div>
+    </div>
+    <div>
+      <div class="info-label">Zuletzt aktualisiert</div>
+      <div class="info-value">{{if .Item.LastUpdated}}{{.Item.LastUpdated}}{{else}}–{{end}}</div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  const btn = document.getElementById("copyPathBtn");
+  const pathEl = document.getElementById("localFolderPath");
+  if (btn && pathEl && navigator.clipboard) {
+    btn.addEventListener("click", async function() {
+      try {
+        await navigator.clipboard.writeText(pathEl.textContent || "");
+        const old = btn.textContent;
+        btn.textContent = "Kopiert!";
+        setTimeout(function() { btn.textContent = old; }, 1500);
+      } catch (e) {}
+    });
+  }
+
+  const episodeList = document.getElementById("episodeList");
+  const viewListBtn = document.getElementById("viewListBtn");
+  const viewGridBtn = document.getElementById("viewGridBtn");
+  if (episodeList && viewListBtn && viewGridBtn) {
+    function setEpisodeView(mode) {
+      const isGrid = mode === "grid";
+      episodeList.classList.toggle("is-grid", isGrid);
+      viewListBtn.classList.toggle("active", !isGrid);
+      viewGridBtn.classList.toggle("active", isGrid);
+      try { localStorage.setItem("episodeViewMode", isGrid ? "grid" : "list"); } catch (e) {}
+    }
+    try {
+      if (localStorage.getItem("episodeViewMode") === "grid") {
+        setEpisodeView("grid");
+      }
+    } catch (e) {}
+    viewListBtn.addEventListener("click", function() { setEpisodeView("list"); });
+    viewGridBtn.addEventListener("click", function() { setEpisodeView("grid"); });
+  }
+
+  const lightbox = document.getElementById("galleryLightbox");
+  const thumbs = Array.from(document.querySelectorAll(".gallery-thumb-btn"));
+  if (!lightbox || thumbs.length === 0) return;
+
+  const imgEl = document.getElementById("lightboxImg");
+  const capEl = document.getElementById("lightboxCaption");
+  const countEl = document.getElementById("lightboxCounter");
+  const closeBtn = document.getElementById("lightboxClose");
+  const prevBtn = document.getElementById("lightboxPrev");
+  const nextBtn = document.getElementById("lightboxNext");
+  let currentIdx = 0;
+
+  function showSlide(index) {
+    currentIdx = (index + thumbs.length) % thumbs.length;
+    const item = thumbs[currentIdx];
+    imgEl.src = item.dataset.src || "";
+    imgEl.alt = item.dataset.name || "";
+    capEl.textContent = item.dataset.name || "";
+    countEl.textContent = (currentIdx + 1) + " / " + thumbs.length;
+  }
+
+  function openLightbox(index) {
+    showSlide(index);
+    lightbox.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeLightbox() {
+    lightbox.hidden = true;
+    imgEl.src = "";
+    document.body.style.overflow = "";
+  }
+
+  thumbs.forEach(function(btn, idx) {
+    btn.addEventListener("click", function() { openLightbox(idx); });
+  });
+  if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
+  if (prevBtn) prevBtn.addEventListener("click", function() { showSlide(currentIdx - 1); });
+  if (nextBtn) nextBtn.addEventListener("click", function() { showSlide(currentIdx + 1); });
+
+  lightbox.addEventListener("click", function(e) {
+    if (e.target === lightbox || e.target.classList.contains("gallery-lightbox-stage")) {
+      closeLightbox();
+    }
+  });
+
+  document.addEventListener("keydown", function(e) {
+    if (lightbox.hidden) return;
+    if (e.key === "Escape") {
+      closeLightbox();
+    } else if (e.key === "ArrowLeft") {
+      showSlide(currentIdx - 1);
+    } else if (e.key === "ArrowRight" || e.key === " ") {
+      e.preventDefault();
+      showSlide(currentIdx + 1);
+    }
+  });
+})();
+</script>
+{{end}}
